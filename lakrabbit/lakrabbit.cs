@@ -10,13 +10,20 @@
 $Console::logMode = 1;  // Write console.log in the install folder. The server window is hidden.
 $MODInfo = "LakRabbit (T2 port)";
 $LakRabbit::FirstMission = "Peekaboo";
+$LakRabbit::Active = true;  // Other server scripts test this (SLOP's AcoVotes.cs).
 echo("LakRabbit: loader executed");
 
 // LakRabbit uses only Deathmatch maps. This function removes all other maps
 // from the vote list, the admin list and the rotation.
 // missionList.cs makes the full list before this file executes.
+// The "Change Mod" type (Tribes Multi-Mod Carousel vote entries, which restart
+// the server in another mod) stays in the vote list, but not in the rotation.
 function LakRabbit::filterMissionList()
 {
+   %cm = "";
+   for(%t = 1; %t < $MLIST::TypeCount; %t++)
+      if($MLIST::Type[%t] == "Change Mod")
+         %cm = $MLIST::MissionList[%t];
    for(%t = 1; %t < $MLIST::TypeCount; %t++)
       if($MLIST::Type[%t] == "Deathmatch")
          break;
@@ -32,9 +39,26 @@ function LakRabbit::filterMissionList()
    $MLIST::MissionList[0] = %list;
    for(%i = 0; (%m = getWord(%list, %i)) != -1; %i++)
       $LakRabbit::IsMap[$MLIST::EName[%m]] = 1;
+   if(%cm != "")
+   {
+      $MLIST::TypeCount = 3;
+      $MLIST::Type[2] = "Change Mod";
+      $MLIST::MissionList[2] = %cm;
+      for(%i = 0; (%m = getWord(%cm, %i)) != -1; %i++)
+         $LakRabbit::IsMap[$MLIST::EName[%m]] = 1;
+   }
    MissionList::initNextMission();
 }
 LakRabbit::filterMissionList();
+
+// Runs right after each mission file: the LakRabbit functions replace the
+// dm.cs functions. Server::finishMissionLoad calls it; a server script that
+// has its own copy of that function (SLOP's AcoVotes.cs) calls it too.
+function LakRabbit::afterMissionFile()
+{
+   exec("LakRabbitGame.cs");
+   $Game::missionType = "LakRabbit";
+}
 
 // Copy of base server.cs Server::loadMission.
 // Added: if the map is not a LakRabbit map, load the first LakRabbit map.
@@ -94,8 +118,7 @@ function Server::loadMission(%missionName, %immed)
 }
 
 // Copy of base server.cs Server::finishMissionLoad.
-// Added: execute LakRabbitGame.cs immediately after the mission file.
-// Thus the LakRabbit functions replace the dm.cs functions for each mission.
+// Added: LakRabbit::afterMissionFile immediately after the mission file.
 function Server::finishMissionLoad()
 {
    $loadingMission = false;
@@ -105,8 +128,7 @@ function Server::finishMissionLoad()
    newObject(MissionCleanup, SimGroup);
 
    exec($missionFile);
-   exec("LakRabbitGame.cs");
-   $Game::missionType = "LakRabbit";
+   LakRabbit::afterMissionFile();
    Mission::init();
 	Mission::reinitData();
    if($prevNumTeams != getNumTeams())

@@ -153,8 +153,17 @@ function lakClientList()
 {
    %list = "";
    for(%cl = Client::getFirst(); %cl != -1; %cl = Client::getNext(%cl))
-      %list = %list @ %cl @ " ";
+      if(!lakIsDecoy(%cl))
+         %list = %list @ %cl @ " ";
    return %list @ $LakRabbit::Bots;
+}
+
+// SLOP's anti-cheat decoys (AcoDecoy.cs) are connected clients, not players:
+// they don't count, score or show in the stats. The same test as
+// AcoDecoy::isDecoy, which may not be loaded: a decoy name from this machine.
+function lakIsDecoy(%cl)
+{
+   return $AcoDecoy::name[Client::getName(%cl)] != "" && String::findSubStr(Client::getTransportAddress(%cl), "IP:127.0.0.1:") == 0;
 }
 
 function LakRabbit::addBot(%cl)
@@ -526,6 +535,11 @@ function LakRabbit::updateObjectives()
 //--- teams, spawning, loadout ------------------------------------------
 function Game::assignClientTeam(%playerId)
 {
+   LakRabbit::assignClientTeam(%playerId);
+}
+
+function LakRabbit::assignClientTeam(%playerId)
+{
    GameBase::setTeam(%playerId, 0);
 }
 
@@ -635,6 +649,11 @@ function Game::playerSpawned(%pl, %clientId, %armor)
 
 //--- flag ---------------------------------------------------------------
 function Flag::onCollision(%this, %object)
+{
+   LakRabbit::flagCollision(%this, %object);
+}
+
+function LakRabbit::flagCollision(%this, %object)
 {
    if(%this.isFake || %this != $LakFlag)
       return;
@@ -1375,10 +1394,18 @@ function LakRabbit::award(%scl, %shooter, %points, %velBonus, %vel, %distance, %
    LakRabbit::updateObjectives();
 }
 
+// Player::onDamage, Game::assignClientTeam and Flag::onCollision call the
+// LakRabbit:: functions. A server script that replaces these three after each
+// map (SLOP's AcoVotes.cs) calls the same functions when $LakRabbit::Active.
+function Player::onDamage(%this,%type,%value,%pos,%vec,%mom,%vertPos,%quadrant,%object)
+{
+   LakRabbit::onDamage(%this,%type,%value,%pos,%vec,%mom,%vertPos,%quadrant,%object);
+}
+
 // Copy of player.cs Player::onDamage.
 // Added: LakRabbit::onHit, before the damage is applied.
 // Removed: the team damage part ($teamplay is always off).
-function Player::onDamage(%this,%type,%value,%pos,%vec,%mom,%vertPos,%quadrant,%object)
+function LakRabbit::onDamage(%this,%type,%value,%pos,%vec,%mom,%vertPos,%quadrant,%object)
 {
 	if (Player::isExposed(%this)) {
       %damagedClient = Player::getClient(%this);
