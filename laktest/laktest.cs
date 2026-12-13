@@ -128,6 +128,12 @@ function LakTest::step1()
    LakTest::check("lt_loadout", %ok, %items @ "discammo=" @ Player::getItemCount($A, DiscAmmo) @ " grenadeammo=" @ Player::getItemCount($A, GrenadeAmmo) @ " bulletammo=" @ Player::getItemCount($A, BulletAmmo));
    LakTest::check("free_dj_on_spawn", $pA.freeDJ == 1, "freeDJ=" @ $pA.freeDJ);
 
+   // Objectives rows. The yellow row of a 1.41 client is not checked here:
+   // it reads a field of the client, and a bot's id has no object to hold one.
+   LakRabbit::updateObjectives();
+   LakTest::check("objectives_row_font", $LakObj[5] == "<f1>" @ LakRabbit::statLine($A), "[" @ $LakObj[5] @ "]");
+   LakTest::check("name_tags_stripped", lakPlain("a<f2>b<<c") == "af2>bc" && lakPlain("LakA") == "LakA", "[" @ lakPlain("a<f2>b<<c") @ "]");
+
    $LakTest::Home[$pA] = GameBase::getPosition($pA);
    $LakTest::Home[$pB] = GameBase::getPosition($pB);
    $LakTest::Home[$pC] = GameBase::getPosition($pC);

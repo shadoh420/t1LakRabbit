@@ -487,7 +487,16 @@ function LakRabbit::statLine(%cl)
       %avgS = floor($LakPC[%cl, totalSpeed] / $LakPC[%cl, mas]);
       %avgD = floor($LakPC[%cl, totalDistance] / $LakPC[%cl, mas]);
    }
-   return Client::getName(%cl) @ "  " @ $LakPC[%cl, score] @ "  " @ $LakPC[%cl, kills] @ "  " @ $LakPC[%cl, mas] @ "  " @ %avgS @ "  " @ %avgD @ "  " @ floor($LakPC[%cl, totalDistance]);
+   return lakPlain(Client::getName(%cl)) @ "  " @ $LakPC[%cl, score] @ "  " @ $LakPC[%cl, kills] @ "  " @ $LakPC[%cl, mas] @ "  " @ %avgS @ "  " @ %avgD @ "  " @ floor($LakPC[%cl, totalDistance]);
+}
+
+// A name without "<", so it cannot carry its own font tag into the
+// Objectives screen.
+function lakPlain(%name)
+{
+   while((%i = String::findSubStr(%name, "<")) != -1)
+      %name = String::getSubStr(%name, 0, %i) @ String::getSubStr(%name, %i + 1, 255);
+   return %name;
 }
 
 // The Objectives (O) screen. In T1, it replaces the T2 flag status HUD
@@ -495,7 +504,7 @@ function LakRabbit::statLine(%cl)
 function LakRabbit::updateObjectives()
 {
    if($LakRabbitCl != "")
-      %status = Client::getName($LakRabbitCl) @ " is the rabbit";
+      %status = lakPlain(Client::getName($LakRabbitCl)) @ " is the rabbit";
    else if($LakFlag.atHome)
       %status = "The flag is at home";
    else
@@ -515,7 +524,13 @@ function LakRabbit::updateObjectives()
    %n = 5;
    for(%lw = 0; (%cl = getWord(lakClientList(), %lw)) != -1 && %n < 20; %lw++)
    {
-      %line[%n] = "<f1>" @ LakRabbit::statLine(%cl);
+      // Yellow for a player the server has classed as a 1.41 client
+      // (%cl.client, set by the server's version check if it runs one).
+      // The row changes at the first update after the class is known.
+      if(%cl.client == "1.41")
+         %line[%n] = "<f2>" @ LakRabbit::statLine(%cl);
+      else
+         %line[%n] = "<f1>" @ LakRabbit::statLine(%cl);
       %n++;
    }
    for(%n = %n; %n < 22; %n++)
