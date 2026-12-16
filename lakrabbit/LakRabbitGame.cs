@@ -1698,7 +1698,7 @@ function Admin::voteSucceded()
       Admin::setTeamDamageEnable(-1, true);
    else if($curVoteAction == "dtd")
       Admin::setTeamDamageEnable(-1, false);
-   else if($curVoteOption == "smatch")
+   else if($curVoteAction == "smatch")
       Admin::startMatch(-1);
    else if($curVoteAction == "lakmode")
       LakRabbit::toggleMode($curVoteOption, -1);
